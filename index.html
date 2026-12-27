@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MTF Calculator — Margin Trading Facility Planner</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --blue: #2563eb;
+      --amber: #d97706;
+      --purple: #7c3aed;
+      --profit: #059669;
+      --profit-bg: #ecfdf5;
+      --loss: #dc2626;
+      --loss-bg: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #273449;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.14);
+      --blue: #60a5fa;
+      --amber: #fbbf24;
+      --purple: #a78bfa;
+      --profit: #34d399;
+      --profit-bg: rgba(52, 211, 153, 0.12);
+      --loss: #f87171;
+      --loss-bg: rgba(248, 113, 113, 0.12);
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f766e, #2563eb);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .presets button {
+      padding: 7px 6px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 8px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi.highlight-profit {
+      background: var(--profit-bg);
+      border-color: var(--profit);
+    }
+
+    .kpi.highlight-loss {
+      background: var(--loss-bg);
+      border-color: var(--loss);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pos { color: var(--profit); }
+    .neg { color: var(--loss); }
+
+    .bar-wrap {
+      margin-top: 10px;
+    }
+
+    .stacked-bar {
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .seg { height: 100%; transition: width 0.25s ease; }
+    .seg-cash { background: var(--accent); }
+    .seg-loan { background: var(--blue); }
+    .seg-interest { background: var(--amber); }
+    .seg-charges { background: var(--purple); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 560px) {
+      .comparison { grid-template-columns: 1fr; }
+    }
+
+    .comp-box {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .comp-box h4 {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .comp-box .big {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.current-row {
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .disclaimer {
+      margin-top: 22px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">MTF</div>
+        <div>
+          <h1>MTF Calculator</h1>
+          <p>Plan margin funding, daily interest, break-even price, and net ROI before placing a trade.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" type="button" title="Toggle light/dark mode">Dark Mode</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- INPUT PANEL -->
+      <section class="card" aria-label="Trade inputs">
+        <div class="card-title">
+          <span>Trade Parameters</span>
+          <span class="badge" id="leverageBadge">4.0x Leverage</span>
+        </div>
+
+        <div class="presets">
+          <button type="button" data-margin="50" id="preset2x">2x Safe</button>
+          <button type="button" data-margin="25" id="preset4x" class="active">4x Std</button>
+          <button type="button" data-margin="20" id="preset5x">5x Max</button>
+          <button type="button" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="symbol">Stock Name (optional)</label>
+            <span class="hint">For your reference</span>
+          </div>
+          <input id="symbol" type="text" value="RELIANCE" placeholder="e.g. TCS, INFY, HDFCBANK" />
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <div class="field-header"><label for="buyPrice">Buy Price (₹)</label></div>
+            <input id="buyPrice" type="number" min="0.05" step="0.05" value="1000" />
+          </div>
+          <div class="field">
+            <div class="field-header"><label for="quantity">Quantity</label></div>
+            <input id="quantity" type="number" min="1" step="1" value="100" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="marginPct">Your Margin / Cash (%)</label>
+            <span class="hint" id="marginHint">25% cash · 75% funded</span>
+          </div>
+          <input id="marginPct" type="number" min="10" max="100" step="1" value="25" />
+          <input id="marginRange" type="range" min="10" max="100" step="1" value="25" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="annualInterestPct">Annual Interest Rate (%)</label>
+            <span class="hint" id="dailyPctHint">0.041% / day</span>
+          </div>
+          <input id="annualInterestPct" type="number" min="0" max="40" step="0.01" value="14.99" />
+          <input id="interestRange" type="range" min="0" max="30" step="0.25" value="14.99" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="holdingDays">Holding Period (Days)</label>
+            <span class="hint" id="daysHint">~1.0 month</span>
+          </div>
+          <input id="holdingDays" type="number" min="1" max="365" step="1" value="30" />
+          <input id="daysRange" type="range" min="1" max="365" step="1" value="30" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="sellPrice">Expected Sell Price (₹)</label>
+            <span class="hint" id="moveHint">+8.00% move</span>
+          </div>
+          <input id="sellPrice" type="number" min="0.05" step="0.05" value="1080" />
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <div class="field-header">
+              <label for="chargesPct">Charges (% turnover)</label>
+            </div>
+            <input id="chargesPct" type="number" min="0" max="5" step="0.01" value="0.15" />
+            <span class="hint">STT, brokerage, stamp & GST</span>
+          </div>
+          <div class="field">
+            <div class="field-header">
+              <label for="pledgeFee">Pledge Fee (₹)</label>
+            </div>
+            <input id="pledgeFee" type="number" min="0" step="5" value="40" />
+            <span class="hint">Pledge + unpledge total</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS PANEL -->
+      <div class="right-stack">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Your Cash Required</div>
+            <div class="kpi-value" id="outUserMargin">₹25,000</div>
+            <div class="kpi-sub" id="outTotalValue">of ₹1,00,000 trade</div>
+          </div>
+
+          <div class="kpi">
+            <div class="kpi-label">Broker Funded</div>
+            <div class="kpi-value" id="outBrokerFunded">₹75,000</div>
+            <div class="kpi-sub" id="outFundedPct">75% borrowed</div>
+          </div>
+
+          <div class="kpi">
+            <div class="kpi-label">Total MTF Interest</div>
+            <div class="kpi-value" id="outTotalInterest">₹924</div>
+            <div class="kpi-sub" id="outDailyInterest">₹30.80 / day</div>
+          </div>
+
+          <div class="kpi">
+            <div class="kpi-label">Break-Even Price</div>
+            <div class="kpi-value" id="outBreakEven">₹1,012.79</div>
+            <div class="kpi-sub" id="outBreakEvenMove">+1.28% needed</div>
+          </div>
+
+          <div class="kpi">
+            <div class="kpi-label">All Costs Combined</div>
+            <div class="kpi-value" id="outTotalCosts">₹1,276</div>
+            <div class="kpi-sub" id="outChargesSub">Charges &amp; pledge: ₹352</div>
+          </div>
+
+          <div class="kpi highlight-profit" id="netPnlCard">
+            <div class="kpi-label">Net Profit / Loss</div>
+            <div class="kpi-value pos" id="outNetPnL">+₹6,724</div>
+            <div class="kpi-sub" id="outNetRoi">+26.90% ROI on your cash</div>
+          </div>
+        </div>
+
+        <!-- FUNDING & COST BREAKDOWN -->
+        <section class="card">
+          <div class="card-title">
+            <span>Funding &amp; Cost Breakdown</span>
+            <span class="hint" id="stockLabel">RELIANCE · 100 shares</span>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="hint" style="margin-bottom:4px;font-weight:600;">Position Funding Split</div>
+            <div class="stacked-bar">
+              <div class="seg seg-cash" id="barCash" style="width:25%"></div>
+              <div class="seg seg-loan" id="barLoan" style="width:75%"></div>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="dot" style="background:var(--accent)"></i>Your Margin: <strong id="legCash">₹25,000</strong></span>
+              <span class="legend-item"><i class="dot" style="background:var(--blue)"></i>Broker Loan: <strong id="legLoan">₹75,000</strong></span>
+            </div>
+          </div>
+
+          <div class="bar-wrap" style="margin-top:18px;">
+            <div class="hint" style="margin-bottom:4px;font-weight:600;">Trading Cost Split</div>
+            <div class="stacked-bar">
+              <div class="seg seg-interest" id="barInterest" style="width:72%"></div>
+              <div class="seg seg-charges" id="barCharges" style="width:28%"></div>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="dot" style="background:var(--amber)"></i>MTF Interest: <strong id="legInterest">₹924</strong></span>
+              <span class="legend-item"><i class="dot" style="background:var(--purple)"></i>Brokerage, Taxes &amp; Pledge: <strong id="legCharges">₹352</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- MTF vs CASH DELIVERY COMPARISON -->
+        <section class="card">
+          <div class="card-title">
+            <span>MTF vs. Full-Cash Delivery Comparison</span>
+            <span class="hint">Same stock move &amp; holding period</span>
+          </div>
+          <div class="comparison">
+            <div class="comp-box">
+              <h4>With MTF (Leveraged)</h4>
+              <div class="big" id="compMtfPnL">+₹6,724</div>
+              <div class="hint" id="compMtfMeta">Capital: ₹25,000 · ROI: +26.90%</div>
+            </div>
+            <div class="comp-box">
+              <h4>Without MTF (100% Cash)</h4>
+              <div class="big" id="compCashPnL">+₹7,688</div>
+              <div class="hint" id="compCashMeta">Capital: ₹1,00,000 · ROI: +7.69%</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WHAT-IF SCENARIOS -->
+        <section class="card">
+          <div class="card-title">
+            <span>What-If Sell Price Scenarios</span>
+            <span class="hint">See how leverage magnifies both gains and losses</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Price Move</th>
+                  <th>Sell Price</th>
+                  <th>Gross P&amp;L</th>
+                  <th>Net P&amp;L (after costs)</th>
+                  <th>ROI on Your Cash</th>
+                </tr>
+              </thead>
+              <tbody id="scenarioBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- HOLDING PERIOD PROJECTION -->
+        <section class="card">
+          <div class="card-title">
+            <span>Holding-Period Interest Projection</span>
+            <span class="hint">How longer holding shifts break-even</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Holding Days</th>
+                  <th>Total Interest</th>
+                  <th>All Costs</th>
+                  <th>Break-Even Price</th>
+                  <th>Net P&amp;L at Target</th>
+                </tr>
+              </thead>
+              <tbody id="holdingBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Note:</strong> Calculations are estimates for educational planning only. Actual MTF interest rates, eligible margin percentages, STT, GST, stamp duty, DP/pledge charges, and margin-call rules vary by broker and exchange regulations.
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const fmtINR = (val, decimals = 0) =>
+      '₹' + Math.abs(val).toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+
+    const fmtSignedINR = (val, decimals = 0) =>
+      (val < 0 ? '-' : '+') + fmtINR(val, decimals);
+
+    const fmtSignedPct = (val) =>
+      (val < 0 ? '' : '+') + val.toFixed(2) + '%';
+
+    const DEFAULTS = {
+      symbol: 'RELIANCE',
+      buyPrice: 1000,
+      quantity: 100,
+      marginPct: 25,
+      annualInterestPct: 14.99,
+      holdingDays: 30,
+      sellPrice: 1080,
+      chargesPct: 0.15,
+      pledgeFee: 40,
+    };
+
+    function compute({ buyPrice, quantity, marginPct, annualInterestPct, holdingDays, sellPrice, chargesPct, pledgeFee }) {
+      const c = chargesPct / 100;
+      const totalTradeValue = buyPrice * quantity;
+      const userMargin = totalTradeValue * (marginPct / 100);
+      const brokerFunded = totalTradeValue - userMargin;
+      const leverage = marginPct > 0 ? 100 / marginPct : 1;
+      const dailyInterest = (brokerFunded * (annualInterestPct / 100)) / 365;
+      const totalInterest = dailyInterest * holdingDays;
+      const exitValue = sellPrice * quantity;
+      const brokerageAndTaxes = (totalTradeValue + exitValue) * c + pledgeFee;
+      const grossPnL = exitValue - totalTradeValue;
+      const totalCosts = totalInterest + brokerageAndTaxes;
+      const netPnL = grossPnL - totalCosts;
+      const roiOnMargin = userMargin > 0 ? (netPnL / userMargin) * 100 : 0;
+
+      const cashOnlyCharges = (totalTradeValue + exitValue) * c;
+      const cashOnlyNetPnL = grossPnL - cashOnlyCharges;
+      const cashOnlyRoi = totalTradeValue > 0 ? (cashOnlyNetPnL / totalTradeValue) * 100 : 0;
+
+      const denom = quantity * (1 - c);
+      const breakEvenPrice = denom > 0
+        ? (buyPrice * quantity * (1 + c) + totalInterest + pledgeFee) / denom
+        : buyPrice;
+      const breakEvenMovePct = buyPrice > 0 ? ((breakEvenPrice - buyPrice) / buyPrice) * 100 : 0;
+
+      return {
+        totalTradeValue, userMargin, brokerFunded, leverage,
+        dailyInterest, totalInterest, exitValue, brokerageAndTaxes,
+        grossPnL, totalCosts, netPnL, roiOnMargin,
+        cashOnlyNetPnL, cashOnlyRoi, breakEvenPrice, breakEvenMovePct,
+      };
+    }
+
+    function readInputs() {
+      return {
+        symbol: ($('symbol').value || 'STOCK').trim().toUpperCase(),
+        buyPrice: Math.max(0.01, parseFloat($('buyPrice').value) || 0),
+        quantity: Math.max(1, Math.floor(parseFloat($('quantity').value) || 1)),
+        marginPct: Math.min(100, Math.max(10, parseFloat($('marginPct').value) || 25)),
+        annualInterestPct: Math.min(60, Math.max(0, parseFloat($('annualInterestPct').value) || 0)),
+        holdingDays: Math.min(3650, Math.max(0, Math.floor(parseFloat($('holdingDays').value) || 0))),
+        sellPrice: Math.max(0.01, parseFloat($('sellPrice').value) || 0),
+        chargesPct: Math.min(5, Math.max(0, parseFloat($('chargesPct').value) || 0)),
+        pledgeFee: Math.max(0, parseFloat($('pledgeFee').value) || 0),
+      };
+    }
+
+    function render() {
+      const inp = readInputs();
+      const r = compute(inp);
+
+      // Header & helper hints
+      $('leverageBadge').textContent = `${r.leverage.toFixed(1)}x Leverage`;
+      $('marginHint').textContent = `${inp.marginPct}% cash · ${(100 - inp.marginPct)}% funded`;
+      $('dailyPctHint').textContent = `${(inp.annualInterestPct / 365).toFixed(3)}% / day`;
+      $('daysHint').textContent = `~${(inp.holdingDays / 30).toFixed(1)} month${inp.holdingDays >= 45 ? 's' : ''}`;
+      const targetMove = ((inp.sellPrice - inp.buyPrice) / inp.buyPrice) * 100;
+      $('moveHint').textContent = `${fmtSignedPct(targetMove)} move`;
+      $('stockLabel').textContent = `${inp.symbol} · ${inp.quantity.toLocaleString('en-IN')} share${inp.quantity === 1 ? '' : 's'}`;
+
+      // Highlight matching preset button
+      document.querySelectorAll('.presets button[data-margin]').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.margin) === inp.marginPct);
+      });
+
+      // KPIs
+      $('outUserMargin').textContent = fmtINR(r.userMargin);
+      $('outTotalValue').textContent = `of ${fmtINR(r.totalTradeValue)} trade`;
+      $('outBrokerFunded').textContent = fmtINR(r.brokerFunded);
+      $('outFundedPct').textContent = `${(100 - inp.marginPct).toFixed(0)}% borrowed`;
+      $('outTotalInterest').textContent = fmtINR(r.totalInterest);
+      $('outDailyInterest').textContent = `${fmtINR(r.dailyInterest, 2)} / day`;
+      $('outBreakEven').textContent = fmtINR(r.breakEvenPrice, 2);
+      $('outBreakEvenMove').textContent = `${fmtSignedPct(r.breakEvenMovePct)} needed`;
+      $('outTotalCosts').textContent = fmtINR(r.totalCosts);
+      $('outChargesSub').textContent = `Charges & pledge: ${fmtINR(r.brokerageAndTaxes)}`;
+
+      const isProfit = r.netPnL >= 0;
+      $('netPnlCard').className = `kpi ${isProfit ? 'highlight-profit' : 'highlight-loss'}`;
+      $('outNetPnL').className = `kpi-value ${isProfit ? 'pos' : 'neg'}`;
+      $('outNetPnL').textContent = fmtSignedINR(r.netPnL);
+      $('outNetRoi').textContent = `${fmtSignedPct(r.roiOnMargin)} ROI on your cash`;
+
+      // Bars
+      $('barCash').style.width = `${inp.marginPct}%`;
+      $('barLoan').style.width = `${100 - inp.marginPct}%`;
+      $('legCash').textContent = fmtINR(r.userMargin);
+      $('legLoan').textContent = fmtINR(r.brokerFunded);
+
+      const interestShare = r.totalCosts > 0 ? (r.totalInterest / r.totalCosts) * 100 : 0;
+      $('barInterest').style.width = `${interestShare}%`;
+      $('barCharges').style.width = `${100 - interestShare}%`;
+      $('legInterest').textContent = fmtINR(r.totalInterest);
+      $('legCharges').textContent = fmtINR(r.brokerageAndTaxes);
+
+      // Comparison
+      $('compMtfPnL').textContent = fmtSignedINR(r.netPnL);
+      $('compMtfPnL').className = `big ${r.netPnL >= 0 ? 'pos' : 'neg'}`;
+      $('compMtfMeta').textContent = `Capital: ${fmtINR(r.userMargin)} · ROI: ${fmtSignedPct(r.roiOnMargin)}`;
+
+      $('compCashPnL').textContent = fmtSignedINR(r.cashOnlyNetPnL);
+      $('compCashPnL').className = `big ${r.cashOnlyNetPnL >= 0 ? 'pos' : 'neg'}`;
+      $('compCashMeta').textContent = `Capital: ${fmtINR(r.totalTradeValue)} · ROI: ${fmtSignedPct(r.cashOnlyRoi)}`;
+
+      // What-if scenarios
+      const moves = [-10, -5, -2, 0, 2, 5, 10, 20];
+      $('scenarioBody').innerHTML = moves.map((pct) => {
+        const sp = inp.buyPrice * (1 + pct / 100);
+        const s = compute({ ...inp, sellPrice: sp });
+        const cls = s.netPnL >= 0 ? 'pos' : 'neg';
+        return `
+          <tr>
+            <td>${fmtSignedPct(pct)}</td>
+            <td>${fmtINR(sp, 2)}</td>
+            <td class="${s.grossPnL >= 0 ? 'pos' : 'neg'}">${fmtSignedINR(s.grossPnL)}</td>
+            <td class="${cls}"><strong>${fmtSignedINR(s.netPnL)}</strong></td>
+            <td class="${cls}">${fmtSignedPct(s.roiOnMargin)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Holding period projection
+      const dayList = [7, 15, 30, 60, 90, 180];
+      if (!dayList.includes(inp.holdingDays) && inp.holdingDays > 0) {
+        dayList.push(inp.holdingDays);
+        dayList.sort((a, b) => a - b);
+      }
+      $('holdingBody').innerHTML = dayList.map((d) => {
+        const h = compute({ ...inp, holdingDays: d });
+        const isCurrent = d === inp.holdingDays;
+        const cls = h.netPnL >= 0 ? 'pos' : 'neg';
+        return `
+          <tr class="${isCurrent ? 'current-row' : ''}">
+            <td>${d} days${isCurrent ? ' (current)' : ''}</td>
+            <td>${fmtINR(h.totalInterest)}</td>
+            <td>${fmtINR(h.totalCosts)}</td>
+            <td>${fmtINR(h.breakEvenPrice, 2)}</td>
+            <td class="${cls}"><strong>${fmtSignedINR(h.netPnL)}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Sync sliders <-> number inputs
+    function bindPair(numId, rangeId) {
+      $(numId).addEventListener('input', () => {
+        $(rangeId).value = $(numId).value;
+        render();
+      });
+      $(rangeId).addEventListener('input', () => {
+        $(numId).value = $(rangeId).value;
+        render();
+      });
+    }
+
+    bindPair('marginPct', 'marginRange');
+    bindPair('annualInterestPct', 'interestRange');
+    bindPair('holdingDays', 'daysRange');
+
+    ['symbol', 'buyPrice', 'quantity', 'sellPrice', 'chargesPct', 'pledgeFee'].forEach((id) => {
+      $(id).addEventListener('input', render);
+    });
+
+    document.querySelectorAll('.presets button[data-margin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('marginPct').value = btn.dataset.margin;
+        $('marginRange').value = btn.dataset.margin;
+        render();
+      });
+    });
+
+    $('resetBtn').addEventListener('click', () => {
+      Object.entries(DEFAULTS).forEach(([k, v]) => { $(k).value = v; });
+      $('marginRange').value = DEFAULTS.marginPct;
+      $('interestRange').value = DEFAULTS.annualInterestPct;
+      $('daysRange').value = DEFAULTS.holdingDays;
+      render();
+    });
+
+    // Dark/light mode toggle
+    $('themeToggle').addEventListener('click', () => {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+      $('themeToggle').textContent = dark ? 'Dark Mode' : 'Light Mode';
+    });
+
+    render();
+  </script>
+</body>
+</html>

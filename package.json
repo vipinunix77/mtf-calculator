@@ -1,0 +1,12 @@
+{
+  "name": "mtf-calculator",
+  "version": "1.0.0",
+  "description": "Margin Trading Facility (MTF) Calculator web app with Docker support",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
